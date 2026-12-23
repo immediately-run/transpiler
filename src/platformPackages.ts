@@ -114,11 +114,17 @@ export function pinPlatformPackages<T extends ResolvedDependency>(
   if (reactDom && requested.scheduler === undefined && covered('scheduler', scheduler)) {
     pins.set('scheduler', { n: 'scheduler', v: scheduler, d: 1 });
   }
-  const out: Array<T | ResolvedDependency> = resolved.map((dep) => {
+  const out: Array<T | ResolvedDependency> = [];
+  const applied = new Set<string>();
+  for (const dep of resolved) {
+    if (applied.has(dep.n)) continue;
     const pin = pins.get(dep.n);
-    pins.delete(dep.n);
+    if (pin) {
+      applied.add(dep.n);
+      pins.delete(dep.n);
+    }
     // The same record when nothing changes: a caller may tell its sources apart by identity.
-    return pin && pin.v !== dep.v ? { ...dep, v: pin.v } : dep;
-  });
+    out.push(pin && pin.v !== dep.v ? { ...dep, v: pin.v } : dep);
+  }
   return [...out, ...pins.values()];
 }

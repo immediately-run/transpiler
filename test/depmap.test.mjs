@@ -120,6 +120,14 @@ test('pinPlatformPackages: an answer already at the version is the same record',
   assert.equal(pinPlatformPackages({ react: pin('react') }, resolved)[0], resolved[0]);
 });
 
+test('pinPlatformPackages: only one resolver record per pinned name survives', () => {
+  const react = { n: 'react', v: pin('react'), d: 0 };
+  const resolved = [react, { n: 'react', v: '19.9.9', d: 1 }, { n: 'react', v: pin('react'), d: 1 }];
+  const out = pinPlatformPackages({ react: pin('react') }, resolved);
+  assert.equal(out.length, 1);
+  assert.equal(out[0], react);
+});
+
 test('pinPlatformPackages: another version or a range is the app\'s choice', () => {
   const resolved = [
     { n: 'react', v: '19.9.9', d: 0 },
