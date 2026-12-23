@@ -1,4 +1,5 @@
 import type { DepMap } from '../depmap';
+import { PLATFORM_PACKAGES } from '../platformPackages';
 
 // Chain-selection logic moved from
 // sandbox/src/bundler/presets/react/ReactPreset.ts (`mapTransformers`),
@@ -75,23 +76,24 @@ export function selectReactChain(filepath: string): ReactChain | null {
 }
 
 /**
- * The `core-js` version the platform adds to every app's input DepMap. The one home
- * for it: the sandbox's presets and the CLI's tests import it, and the CLI's own
+ * The `core-js` version the platform adds to every app's input DepMap (its home is
+ * `PLATFORM_PACKAGES`): the sandbox's presets and the CLI's tests import it, and the CLI's own
  * `core-js` dependency is checked against it by `check:platform-provided`.
  */
-export const PLATFORM_CORE_JS_VERSION = '3.51.0';
+export const PLATFORM_CORE_JS_VERSION = PLATFORM_PACKAGES['core-js'].version;
 
 /**
  * The react preset's dependency augmentation, moved verbatim from
  * `ReactPreset.augmentDependencies`. The CLI needs this to compute the same
- * input DepMap the runtime resolves (`computeInputDepMap`). Mutates and returns
- * the passed map, matching the sandbox.
+ * input DepMap the runtime resolves (`computeInputDepMap`). The versions are exact,
+ * so the CDN does not choose them. Mutates and returns the passed map, matching the
+ * sandbox.
  */
 export function augmentDependencies(dependencies: DepMap): DepMap {
   if (!dependencies['react-refresh']) {
-    dependencies['react-refresh'] = '^0.11.0';
+    dependencies['react-refresh'] = PLATFORM_PACKAGES['react-refresh'].version;
   }
   dependencies['core-js'] = PLATFORM_CORE_JS_VERSION;
-  dependencies['react-error-boundary'] = '^6.1.0';
+  dependencies['react-error-boundary'] = PLATFORM_PACKAGES['react-error-boundary'].version;
   return dependencies;
 }

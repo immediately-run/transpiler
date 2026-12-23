@@ -12,6 +12,7 @@ import {
   rootRuntimeDependencies,
   browserExcludedPackages,
   PLATFORM_CORE_JS_VERSION,
+  PLATFORM_PACKAGES,
 } from '../dist/index.js';
 
 test('assertDependenciesResolved: passes when every requested dep is in the resolved set', () => {
@@ -57,8 +58,8 @@ test('computeInputDepMap: augments, filters build deps, strips self-hosted, sort
   assert.deepEqual(out, {
     'core-js': PLATFORM_CORE_JS_VERSION,
     react: '^19.0.0',
-    'react-error-boundary': '^6.1.0',
-    'react-refresh': '^0.11.0',
+    'react-error-boundary': PLATFORM_PACKAGES['react-error-boundary'].version,
+    'react-refresh': PLATFORM_PACKAGES['react-refresh'].version,
   });
   // key order is sorted
   assert.deepEqual(Object.keys(out), Object.keys(out).slice().sort());
@@ -70,6 +71,25 @@ test('PLATFORM_CORE_JS_VERSION: the exported pin is the one augmentDependencies 
   // break every lockset echo while the map assertion above stayed green.
   assert.equal(PLATFORM_CORE_JS_VERSION, '3.51.0');
   assert.equal(computeInputDepMap({ 'core-js': '^3.0.0' })['core-js'], PLATFORM_CORE_JS_VERSION);
+});
+
+test('PLATFORM_PACKAGES: exact versions, each with an npm tarball hash', () => {
+  assert.deepEqual(Object.keys(PLATFORM_PACKAGES).sort(), [
+    'core-js',
+    'react',
+    'react-dom',
+    'react-error-boundary',
+    'react-refresh',
+    'scheduler',
+  ]);
+  for (const [name, { version, integrity }] of Object.entries(PLATFORM_PACKAGES)) {
+    assert.equal(concreteVersion(version), version, `${name} is an exact version`);
+    assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/, `${name} has a sha512`);
+  }
+});
+
+test('PLATFORM_PACKAGES: react and react-dom are one version', () => {
+  assert.equal(PLATFORM_PACKAGES['react-dom'].version, PLATFORM_PACKAGES.react.version);
 });
 
 test('computeInputDepMap: keeps an app-declared react-refresh range', () => {
