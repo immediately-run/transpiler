@@ -31,6 +31,8 @@ export const PLATFORM_TARBALL_KEY = 'package.tgz';
  * `core-js` loads as its tarball: an app needs about a hundred of its files, nine imports
  * deep, and hashing all 3740 would add some 400 KB to the manifest the host sends. The rest
  * load file by file, because `react-dom`'s tarball is six times the size of what a page runs.
+ * Include both branches of the CommonJS entry points: the sandbox scans both even when
+ * evaluation uses only the development build.
  */
 export const PLATFORM_PACKAGES = Object.freeze({
   'core-js': {
@@ -45,8 +47,11 @@ export const PLATFORM_PACKAGES = Object.freeze({
       'jsx-runtime.js',
       'jsx-dev-runtime.js',
       'cjs/react.development.js',
+      'cjs/react.production.js',
       'cjs/react-jsx-runtime.development.js',
+      'cjs/react-jsx-runtime.production.js',
       'cjs/react-jsx-dev-runtime.development.js',
+      'cjs/react-jsx-dev-runtime.production.js',
     ],
   },
   'react-dom': {
@@ -56,7 +61,9 @@ export const PLATFORM_PACKAGES = Object.freeze({
       'index.js',
       'client.js',
       'cjs/react-dom.development.js',
+      'cjs/react-dom.production.js',
       'cjs/react-dom-client.development.js',
+      'cjs/react-dom-client.production.js',
     ],
   },
   'react-error-boundary': {
@@ -72,6 +79,7 @@ export const PLATFORM_PACKAGES = Object.freeze({
     bootFiles: [
       'runtime.js',
       'cjs/react-refresh-runtime.development.js',
+      'cjs/react-refresh-runtime.production.min.js',
     ],
   },
   scheduler: {
@@ -80,6 +88,7 @@ export const PLATFORM_PACKAGES = Object.freeze({
     bootFiles: [
       'index.js',
       'cjs/scheduler.development.js',
+      'cjs/scheduler.production.js',
     ],
   },
 } satisfies Record<string, PlatformPackage>);
