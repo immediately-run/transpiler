@@ -30,7 +30,12 @@ export {
   PLAIN_BABEL_CONFIG,
 } from './presets/react';
 export type { ReactChain } from './presets/react';
-export { PLATFORM_PACKAGES } from './platformPackages';
+export {
+  PLATFORM_PACKAGES,
+  PLATFORM_TARBALL_KEY,
+  pinPlatformPackages,
+  platformPackage,
+} from './platformPackages';
 export type { PlatformPackage } from './platformPackages';
 export {
   getWrapperCode,
