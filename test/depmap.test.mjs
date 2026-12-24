@@ -12,6 +12,8 @@ import {
   rootRuntimeDependencies,
   browserExcludedPackages,
   PLATFORM_CORE_JS_VERSION,
+  PLATFORM_PACKAGES,
+  pinPlatformPackages,
 } from '../dist/index.js';
 
 test('assertDependenciesResolved: passes when every requested dep is in the resolved set', () => {
@@ -57,8 +59,8 @@ test('computeInputDepMap: augments, filters build deps, strips self-hosted, sort
   assert.deepEqual(out, {
     'core-js': PLATFORM_CORE_JS_VERSION,
     react: '^19.0.0',
-    'react-error-boundary': '^6.1.0',
-    'react-refresh': '^0.11.0',
+    'react-error-boundary': PLATFORM_PACKAGES['react-error-boundary'].version,
+    'react-refresh': PLATFORM_PACKAGES['react-refresh'].version,
   });
   // key order is sorted
   assert.deepEqual(Object.keys(out), Object.keys(out).slice().sort());
@@ -70,6 +72,82 @@ test('PLATFORM_CORE_JS_VERSION: the exported pin is the one augmentDependencies 
   // break every lockset echo while the map assertion above stayed green.
   assert.equal(PLATFORM_CORE_JS_VERSION, '3.51.0');
   assert.equal(computeInputDepMap({ 'core-js': '^3.0.0' })['core-js'], PLATFORM_CORE_JS_VERSION);
+});
+
+test('PLATFORM_PACKAGES: exact versions, each with an npm tarball hash', () => {
+  assert.deepEqual(Object.keys(PLATFORM_PACKAGES).sort(), [
+    'core-js',
+    'react',
+    'react-dom',
+    'react-error-boundary',
+    'react-refresh',
+    'scheduler',
+  ]);
+  for (const [name, { version, integrity }] of Object.entries(PLATFORM_PACKAGES)) {
+    assert.equal(concreteVersion(version), version, `${name} is an exact version`);
+    assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/, `${name} has a sha512`);
+  }
+});
+
+test('PLATFORM_PACKAGES: react and react-dom are one version', () => {
+  assert.equal(PLATFORM_PACKAGES['react-dom'].version, PLATFORM_PACKAGES.react.version);
+});
+
+test('PLATFORM_PACKAGES: only core-js loads as a tarball', () => {
+  const tarballs = Object.entries(PLATFORM_PACKAGES).filter(([, p]) => p.bootFiles === undefined);
+  assert.deepEqual(tarballs.map(([name]) => name), ['core-js']);
+});
+
+const pin = (name) => PLATFORM_PACKAGES[name].version;
+
+test('pinPlatformPackages: an exact platform version holds whatever the CDN answers', () => {
+  const requested = { react: pin('react'), 'react-dom': pin('react-dom'), jose: '^6.0.0' };
+  const resolved = [
+    { n: 'react', v: '19.9.9', d: 0 },
+    { n: 'jose', v: '6.1.0', d: 0 },
+    { n: 'scheduler', v: '0.99.0', d: 1 },
+  ];
+  assert.deepEqual(pinPlatformPackages(requested, resolved), [
+    { n: 'react', v: pin('react'), d: 0 },
+    { n: 'jose', v: '6.1.0', d: 0 },
+    { n: 'scheduler', v: pin('scheduler'), d: 1 },
+    { n: 'react-dom', v: pin('react-dom'), d: 0 },
+  ]);
+});
+
+test('pinPlatformPackages: an answer already at the version is the same record', () => {
+  const resolved = [{ n: 'react', v: pin('react'), d: 0 }];
+  assert.equal(pinPlatformPackages({ react: pin('react') }, resolved)[0], resolved[0]);
+});
+
+test('pinPlatformPackages: only one resolver record per pinned name survives', () => {
+  const react = { n: 'react', v: pin('react'), d: 0 };
+  const resolved = [react, { n: 'react', v: '19.9.9', d: 1 }, { n: 'react', v: pin('react'), d: 1 }];
+  const out = pinPlatformPackages({ react: pin('react') }, resolved);
+  assert.equal(out.length, 1);
+  assert.equal(out[0], react);
+});
+
+test('pinPlatformPackages: another version or a range is the app\'s choice', () => {
+  const resolved = [
+    { n: 'react', v: '19.9.9', d: 0 },
+    { n: 'react-dom', v: '19.9.9', d: 0 },
+    { n: 'scheduler', v: '0.99.0', d: 1 },
+  ];
+  assert.deepEqual(pinPlatformPackages({ react: '^19.0.0', 'react-dom': '19.9.9' }, resolved), resolved);
+});
+
+test('pinPlatformPackages: scheduler follows react-dom, but not over the app', () => {
+  const dom = { n: 'react-dom', v: pin('react-dom'), d: 0 };
+  const other = { n: 'scheduler', v: '0.99.0', d: 0 };
+  assert.deepEqual(pinPlatformPackages({ 'react-dom': '^19.0.0' }, [dom, other])[1].v, pin('scheduler'));
+  assert.deepEqual(pinPlatformPackages({ 'react-dom': '^19.0.0', scheduler: '0.99.0' }, [dom, other])[1], other);
+});
+
+test('pinPlatformPackages: a package that is not covered keeps the CDN\'s answer', () => {
+  const requested = { react: pin('react'), 'core-js': pin('core-js') };
+  const resolved = [{ n: 'react', v: '19.9.9', d: 0 }];
+  assert.deepEqual(pinPlatformPackages(requested, resolved, () => false), resolved);
 });
 
 test('computeInputDepMap: keeps an app-declared react-refresh range', () => {

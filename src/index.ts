@@ -31,6 +31,13 @@ export {
 } from './presets/react';
 export type { ReactChain } from './presets/react';
 export {
+  PLATFORM_PACKAGES,
+  PLATFORM_TARBALL_KEY,
+  pinPlatformPackages,
+  platformPackage,
+} from './platformPackages';
+export type { PlatformPackage } from './platformPackages';
+export {
   getWrapperCode,
   HELPER_PATH,
   HELPER_CODE,
